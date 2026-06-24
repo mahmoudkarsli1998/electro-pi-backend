@@ -1,0 +1,307 @@
+{
+  "info": {
+    "_postman_id": "e1a2b3c4-d5e6-f7a8-b9c0-d1e2f3a4b5c6",
+    "name": "ElectroTask API",
+    "description": "Complete REST API collection for the ElectroTask Flutter Task Manager app.\n\n## Quick Start\n1. Run the backend: `cd elctro_pi_backend && npm run dev`\n2. Login using **POST /auth/login** — the `jwt_token` variable is auto-saved.\n3. All protected routes use the `{{jwt_token}}` variable automatically.\n\n## Default Credentials\n- **Email:** user@example.com\n- **Password:** password123",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base_url",
+      "value": "http://localhost:3000/api",
+      "type": "string"
+    },
+    {
+      "key": "jwt_token",
+      "value": "",
+      "type": "string"
+    }
+  ],
+  "item": [
+    {
+      "name": "Auth",
+      "description": "Authentication endpoints — login and register. No JWT required.",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "exec": [
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.collectionVariables.set('jwt_token', body.token);",
+                  "  pm.test('Login successful and token saved', () => {",
+                  "    pm.expect(body.token).to.be.a('string');",
+                  "  });",
+                  "}"
+                ],
+                "type": "text/javascript"
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"user@example.com\",\n  \"password\": \"password123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/login", "host": ["{{base_url}}"], "path": ["auth", "login"] },
+            "description": "Authenticates a user with email and password.\n\nOn success, a JWT token is returned and automatically saved to the `jwt_token` collection variable via the test script."
+          },
+          "response": [
+            {
+              "name": "200 - Success",
+              "status": "OK",
+              "code": 200,
+              "header": [{ "key": "Content-Type", "value": "application/json" }],
+              "body": "{\n  \"id\": \"user_1\",\n  \"name\": \"John Doe\",\n  \"email\": \"user@example.com\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n}"
+            },
+            {
+              "name": "400 - Missing Fields",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Email and password are required.\"\n}"
+            },
+            {
+              "name": "401 - Invalid Credentials",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"message\": \"Invalid email or password.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Register",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Ahmed Hassan\",\n  \"email\": \"ahmed@example.com\",\n  \"password\": \"securepass123\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/auth/register", "host": ["{{base_url}}"], "path": ["auth", "register"] },
+            "description": "Creates a new user account.\n\nValidation rules:\n- All fields required\n- Password must be at least 6 characters\n- Email must be unique"
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"user_550e8400-e29b-41d4-a716-446655440000\",\n  \"name\": \"Ahmed Hassan\",\n  \"email\": \"ahmed@example.com\",\n  \"token\": \"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...\"\n}"
+            },
+            {
+              "name": "400 - Email Already Registered",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Email is already registered.\"\n}"
+            },
+            {
+              "name": "400 - Password Too Short",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Password must be at least 6 characters.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Projects",
+      "description": "Project management endpoints. All require a valid Bearer JWT token.",
+      "item": [
+        {
+          "name": "Get All Projects",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": { "raw": "{{base_url}}/projects", "host": ["{{base_url}}"], "path": ["projects"] },
+            "description": "Returns all projects in the system.\n\nThe Flutter app uses offline caching (Hive) to serve this list when the device is offline."
+          },
+          "response": [
+            {
+              "name": "200 - Success",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"project_1\",\n    \"title\": \"Electro Pi Assessment\",\n    \"description\": \"Implement Flutter Task Manager app with Riverpod and Hive caching.\",\n    \"status\": \"Active\"\n  },\n  {\n    \"id\": \"project_2\",\n    \"title\": \"Modelli Mobile App\",\n    \"description\": \"A beauty salon and client loyalty application development.\",\n    \"status\": \"Active\"\n  },\n  {\n    \"id\": \"project_3\",\n    \"title\": \"Personal Workouts\",\n    \"description\": \"Weekly gym planning and nutrition monitoring tracker.\",\n    \"status\": \"Completed\"\n  }\n]"
+            },
+            {
+              "name": "401 - Unauthorized",
+              "status": "Unauthorized",
+              "code": 401,
+              "body": "{\n  \"message\": \"Unauthorized. Missing or invalid Bearer token.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Project",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"New Flutter Feature\",\n  \"description\": \"Implement the new search and filter functionality\"\n}"
+            },
+            "url": { "raw": "{{base_url}}/projects", "host": ["{{base_url}}"], "path": ["projects"] },
+            "description": "Creates a new project. The new project is assigned `Active` status by default."
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"project_550e8400-e29b-41d4-a716-446655440000\",\n  \"title\": \"New Flutter Feature\",\n  \"description\": \"Implement the new search and filter functionality\",\n  \"status\": \"Active\"\n}"
+            },
+            {
+              "name": "400 - Missing Title",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Project title is required.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Tasks",
+      "description": "Task management endpoints. All require a valid Bearer JWT token.",
+      "item": [
+        {
+          "name": "Get Tasks by Project",
+          "request": {
+            "method": "GET",
+            "header": [
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "url": {
+              "raw": "{{base_url}}/projects/project_1/tasks",
+              "host": ["{{base_url}}"],
+              "path": ["projects", "project_1", "tasks"]
+            },
+            "description": "Returns all tasks belonging to the specified project.\n\nTask statuses: `Pending`, `In Progress`, `Done`\nTask priorities: `Low`, `Medium`, `High`"
+          },
+          "response": [
+            {
+              "name": "200 - Success",
+              "status": "OK",
+              "code": 200,
+              "body": "[\n  {\n    \"id\": \"task_1_1\",\n    \"projectId\": \"project_1\",\n    \"title\": \"Setup folder structure and Clean Architecture\",\n    \"status\": \"Done\",\n    \"priority\": \"High\"\n  },\n  {\n    \"id\": \"task_1_2\",\n    \"projectId\": \"project_1\",\n    \"title\": \"Implement Riverpod State Providers\",\n    \"status\": \"In Progress\",\n    \"priority\": \"High\"\n  },\n  {\n    \"id\": \"task_1_3\",\n    \"projectId\": \"project_1\",\n    \"title\": \"Build stunning user interface with dark mode\",\n    \"status\": \"Pending\",\n    \"priority\": \"Medium\"\n  }\n]"
+            },
+            {
+              "name": "404 - Project Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{\n  \"message\": \"Project not found.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Create Task",
+          "request": {
+            "method": "POST",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Write API integration tests\",\n  \"priority\": \"High\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/projects/project_1/tasks",
+              "host": ["{{base_url}}"],
+              "path": ["projects", "project_1", "tasks"]
+            },
+            "description": "Creates a new task within the specified project.\n\n- Priority defaults to `Medium` if not provided or invalid\n- New tasks start with `Pending` status"
+          },
+          "response": [
+            {
+              "name": "201 - Created",
+              "status": "Created",
+              "code": 201,
+              "body": "{\n  \"id\": \"task_550e8400-e29b-41d4-a716-446655440000\",\n  \"projectId\": \"project_1\",\n  \"title\": \"Write API integration tests\",\n  \"status\": \"Pending\",\n  \"priority\": \"High\"\n}"
+            },
+            {
+              "name": "400 - Missing Title",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Task title is required.\"\n}"
+            }
+          ]
+        },
+        {
+          "name": "Update Task Status",
+          "request": {
+            "method": "PUT",
+            "header": [
+              { "key": "Content-Type", "value": "application/json" },
+              { "key": "Authorization", "value": "Bearer {{jwt_token}}" }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"Done\"\n}"
+            },
+            "url": {
+              "raw": "{{base_url}}/tasks/task_1_2",
+              "host": ["{{base_url}}"],
+              "path": ["tasks", "task_1_2"]
+            },
+            "description": "Updates the status of a specific task.\n\nValid status values: `Pending`, `In Progress`, `Done`"
+          },
+          "response": [
+            {
+              "name": "200 - Updated",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"id\": \"task_1_2\",\n  \"projectId\": \"project_1\",\n  \"title\": \"Implement Riverpod State Providers\",\n  \"status\": \"Done\",\n  \"priority\": \"High\"\n}"
+            },
+            {
+              "name": "404 - Task Not Found",
+              "status": "Not Found",
+              "code": 404,
+              "body": "{\n  \"message\": \"Task not found.\"\n}"
+            },
+            {
+              "name": "400 - Missing Status",
+              "status": "Bad Request",
+              "code": 400,
+              "body": "{\n  \"message\": \"Status is required to update a task.\"\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Health Check",
+          "request": {
+            "method": "GET",
+            "url": { "raw": "{{base_url}}/health", "host": ["{{base_url}}"], "path": ["health"] },
+            "description": "Verifies that the API server is running. No authentication required."
+          },
+          "response": [
+            {
+              "name": "200 - Healthy",
+              "status": "OK",
+              "code": 200,
+              "body": "{\n  \"status\": \"ok\",\n  \"message\": \"ElectroTask API is running.\"\n}"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
